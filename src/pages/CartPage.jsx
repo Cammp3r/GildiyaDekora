@@ -5,7 +5,7 @@ import { useCart } from '../cart/CartContext.jsx'
 import { useEurRate } from '../context/ExchangeRateContext.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Seo } from '../seo/Seo.jsx'
-import { notifyTelegram } from '../utils/telegramNotify.js'
+import { deliverSubmission } from '../utils/formDelivery.js'
 
 function getItemPrice(item, eurRate) {
   if (item.eurPrice && Number.isFinite(item.eurPrice)) {
@@ -107,34 +107,27 @@ export default function CartPage() {
   const [status, setStatus] = useState('idle')
   const [statusMessage, setStatusMessage] = useState('')
   const [errors, setErrors] = useState({ name: '', phone: '', email: '', comment: '' })
-  const formStartedAt = useRef(Date.now())
-
-  useEffect(() => {
-    const map = {}
-    items.forEach((it) => { map[it.cartId] = String(it.quantity) })
-    setLocalQty(map)
-  }, [items])
+  // Set on mount (and when the cart changes) by the effect below.
+  const formStartedAt = useRef(0)
 
   // Reset timer when items change (user added something)
   useEffect(() => { formStartedAt.current = Date.now() }, [items.length])
 
+  // localQty only holds what the user is typing; once committed, the draft is
+  // dropped and the input shows the cart's real quantity again.
   function commitQuantity(id) {
     const raw = localQty[id]
-    const item = items.find((x) => x.cartId === id)
-    const current = item ? Number(item.quantity) || 1 : 1
     if (raw == null) return
     const trimmed = String(raw).trim()
-    if (trimmed === '') {
-      setLocalQty((prev) => ({ ...prev, [id]: String(current) }))
-      return
+    if (trimmed !== '') {
+      const num = Number(trimmed)
+      setQuantity(id, !Number.isFinite(num) || num < 1 ? 1 : Math.floor(num))
     }
-    const num = Number(trimmed)
-    if (!Number.isFinite(num) || num < 1) {
-      setQuantity(id, 1)
-      setLocalQty((prev) => ({ ...prev, [id]: '1' }))
-    } else {
-      setQuantity(id, Math.floor(num))
-    }
+    setLocalQty((prev) => {
+      const next = { ...prev }
+      delete next[id]
+      return next
+    })
   }
 
   async function handleSubmit(event) {
@@ -201,16 +194,8 @@ export default function CartPage() {
     setStatus('sending')
     setStatusMessage('Відправляємо замовлення...')
 
-    try {
-      const response = await fetch(ORDER_FORM_ENDPOINT, {
-        method: 'POST',
-        headers: { Accept: 'application/json' },
-        body: cleanFormData,
-      })
-      if (!response.ok) throw new Error('Order was not sent')
-
-      saveOrderSubmission()
-      notifyTelegram({
+    const delivered = await deliverSubmission({
+      telegramPayload: {
         type: 'order',
         name: values.name,
         email: values.email,
@@ -219,16 +204,23 @@ export default function CartPage() {
         items: orderText,
         totalQuantity: items.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0),
         totalPrice: formatMoney(totalPrice),
-      })
-      clearCart()
-      setErrors({ name: '', phone: '', email: '', comment: '' })
-      setStatus('success')
-      setStatusMessage('Дякуємо! Ваше замовлення прийнято. Протягом дня ми вам передзвонимо.')
-      window.gtag?.('event', 'conversion', { send_to: 'AW-18195334174/7WNrCLW1lM0cEJ6Im-RD', transaction_id: '' })
-    } catch {
+      },
+      emailEndpoint: ORDER_FORM_ENDPOINT,
+      emailData: cleanFormData,
+    })
+
+    if (!delivered) {
       setStatus('error')
       setStatusMessage('Не вдалося відправити замовлення. Спробуйте ще раз або зателефонуйте нам.')
+      return
     }
+
+    saveOrderSubmission()
+    clearCart()
+    setErrors({ name: '', phone: '', email: '', comment: '' })
+    setStatus('success')
+    setStatusMessage('Дякуємо! Ваше замовлення прийнято. Протягом дня ми вам передзвонимо.')
+    window.gtag?.('event', 'conversion', { send_to: 'AW-18195334174/7WNrCLW1lM0cEJ6Im-RD', transaction_id: '' })
   }
 
   return (

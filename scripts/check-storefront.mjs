@@ -32,6 +32,9 @@ try {
   let rateRequests = 0
   let email = ''
   let telegram
+  // Per-scenario behavior of the mocked channels.
+  let telegramStatus = 200 // 200 → {"ok":true}, anything else → {"ok":false}
+  let emailMode = 'ok' // 'ok' | 'fail' | 'hang' (never answers, like a stuck FormSubmit)
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.setRequestInterception(true)
@@ -44,13 +47,18 @@ try {
         { ccy: 'EUR', base_ccy: 'UAH', sale: String(rate) },
       ]) })
     } else if (url.includes('formsubmit.co')) {
-      if (request.method() === 'POST') email = request.postData() ?? await request.fetchPostData()
-      await request.respond({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
+      if (request.method() === 'POST') {
+        email = request.postData() ?? await request.fetchPostData()
+        if (emailMode === 'hang') return
+      }
+      await request.respond({ status: emailMode === 'fail' ? 500 : 200, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
         contentType: 'application/json', body: '{"success":true}' })
     } else if (url.includes('/notify/telegram')) {
-      if (request.method() === 'POST') telegram = JSON.parse(request.postData())
-      await request.respond({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
-        contentType: 'application/json', body: '{"ok":true}' })
+      const isPost = request.method() === 'POST'
+      if (isPost) telegram = JSON.parse(request.postData())
+      const ok = !isPost || telegramStatus === 200
+      await request.respond({ status: ok ? 200 : telegramStatus, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
+        contentType: 'application/json', body: ok ? '{"ok":true}' : '{"ok":false}' })
     } else if (url.startsWith(base) || url.startsWith('data:')) await request.continue()
     else await request.abort()
   })
@@ -60,6 +68,13 @@ try {
   }
   const text = (selector) => page.$eval(selector, (el) => el.textContent)
   const inputValue = (selector) => page.$eval(selector, (el) => el.value)
+  const until = async (check, label, ms = 5000) => {
+    const deadline = Date.now() + ms
+    while (!check()) {
+      if (Date.now() > deadline) throw new Error(`Timed out waiting for ${label}`)
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+  }
 
   await go('/')
   assert.equal(await page.$$eval('main', (els) => els.length), 1)
@@ -144,13 +159,61 @@ try {
   await page.type('[name=phone]', '987590736')
   await page.type('[name=email]', 'test@example.com')
   await new Promise((resolve) => setTimeout(resolve, 3100))
+  // Reproduces a stuck FormSubmit: the order must still go through via Telegram.
+  emailMode = 'hang'
   await page.click('[type=submit]')
-  await page.waitForFunction(() => document.querySelector('.cart-empty')?.textContent.includes('Дякуємо'))
+  await page.waitForFunction(() => document.querySelector('.cart-empty')?.textContent.includes('Дякуємо'), { timeout: 5000 })
+  emailMode = 'ok'
+  // Email now goes out in the background, in parallel with Telegram.
+  await until(() => email, 'order email')
   assert.match(email, /BLUE/)
   assert.match(email, /SILK/)
   assert.ok(telegram)
   assert.doesNotMatch(telegram.items, /BLUE|SILK/)
   console.log('PASS: EUR rounding/cache/refresh, cart variants, independent quantity/remove, email options, unchanged Telegram format')
+
+  // Contact form delivery: Telegram is primary, email is a background backup.
+  const submitContact = async () => {
+    email = ''
+    telegram = undefined
+    await go('/contact/')
+    await page.evaluate(() => localStorage.removeItem('gildiyaDekoraContactSubmissions'))
+    await page.type('[name=name]', 'Test Customer')
+    await page.type('[name=email]', 'test@example.com')
+    await page.type('[name=phone]', '987590736')
+    await page.type('[name=message]', 'Тестове повідомлення з перевірки')
+    await new Promise((resolve) => setTimeout(resolve, 3100))
+    const started = Date.now()
+    await page.click('[type=submit]')
+    await page.waitForFunction(
+      () => /contact-form-status-(success|error)/.test(document.querySelector('.contact-form-status')?.className ?? ''),
+      { timeout: 40000 },
+    )
+    const statusClass = await page.$eval('.contact-form-status', (el) => el.className)
+    return { ok: statusClass.includes('success'), seconds: (Date.now() - started) / 1000 }
+  }
+
+  telegramStatus = 200
+  emailMode = 'hang'
+  let result = await submitContact()
+  assert.ok(result.ok, 'Telegram delivered, stuck email must not block success')
+  assert.ok(result.seconds < 5, `Success must not wait for a stuck email (took ${result.seconds}s)`)
+  assert.equal(telegram?.type, 'contact')
+  assert.match(email, /Test Customer/, 'Email must still be attempted')
+
+  telegramStatus = 500
+  emailMode = 'ok'
+  result = await submitContact()
+  assert.ok(result.ok, 'Email must work as a fallback when Telegram fails')
+
+  telegramStatus = 500
+  emailMode = 'fail'
+  result = await submitContact()
+  assert.ok(!result.ok, 'Both channels failed: the user must see an error')
+
+  telegramStatus = 200
+  emailMode = 'ok'
+  console.log('PASS: contact delivery (Telegram primary, stuck email, email fallback, both failed)')
 
   await go('/products/orac-decor/')
   const technicalProduct = await page.evaluate(async () => {
