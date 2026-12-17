@@ -2,7 +2,6 @@ import dtb from '../../dtb.json'
 import fallbackImage from '../logos/logo.png'
 
 export const PRIVATBANK_EUR_TO_UAH = 51.95
-export const PRIVATBANK_RATE_DATE = '03.05.2026'
 
 function toArray(value) {
   return Array.isArray(value) ? value : []

@@ -31,3 +31,7 @@ Collection 2025_Nov
 *.njsproj
 *.sln
 *.sw?
+
+# Python bytecode cache
+__pycache__/
+*.pyc

@@ -141,7 +141,6 @@ const robots = [
   'User-agent: *',
   'Allow: /',
   'Disallow: /cart',
-  'Disallow: /order',
   'Disallow: /admin',
   '',
   '# Allow AI crawlers — helps appear in AI-powered search results',
