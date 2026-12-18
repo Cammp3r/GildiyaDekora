@@ -137,24 +137,32 @@ const sitemap = [
   '',
 ].join('\n')
 
+// AI crawlers (search + training) are welcome, with the same limits as
+// everyone else. A bot that has its own group ignores the "*" group, so the
+// Disallow lines must be repeated here — otherwise AI bots could crawl /cart.
+const AI_BOTS = [
+  'GPTBot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'ClaudeBot',
+  'Claude-SearchBot',
+  'Claude-User',
+  'anthropic-ai',
+  'PerplexityBot',
+  'Perplexity-User',
+  'Google-Extended',
+  'Applebot-Extended',
+  'CCBot',
+]
+const CRAWL_RULES = ['Allow: /', 'Disallow: /cart', 'Disallow: /admin']
+
 const robots = [
   'User-agent: *',
-  'Allow: /',
-  'Disallow: /cart',
-  'Disallow: /admin',
+  ...CRAWL_RULES,
   '',
-  '# Allow AI crawlers — helps appear in AI-powered search results',
-  'User-agent: GPTBot',
-  'Allow: /',
-  '',
-  'User-agent: OAI-SearchBot',
-  'Allow: /',
-  '',
-  'User-agent: anthropic-ai',
-  'Allow: /',
-  '',
-  'User-agent: Claude-Web',
-  'Allow: /',
+  '# AI search and AI assistant crawlers',
+  ...AI_BOTS.map((bot) => `User-agent: ${bot}`),
+  ...CRAWL_RULES,
   '',
   `Sitemap: ${SITE_URL}/sitemap.xml`,
   '',
