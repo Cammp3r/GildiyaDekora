@@ -21,6 +21,7 @@ import { writeFile, mkdir, copyFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { getProductRoutes } from './lib/product-routes.mjs'
+import { CATEGORY_PAGES, categoryPagePath } from '../src/data/catalogCategories.js'
 import { getBuildEurRate } from './lib/exchange-rate.mjs'
 
 const ROOT = process.cwd()
@@ -46,6 +47,12 @@ const CORE_ROUTES = [
   '/kupyty-elite-decor-kyiv',
   '/kupyty-farbu-dlya-stin-kyiv',
   '/oplata-i-dostavka',
+  '/katalog-tovariv',
+  '/venetsianska-shtukaturka-kyiv',
+  '/mikrotsement-kyiv',
+  '/fasadni-farby-kyiv',
+  // Category and ELITE collection pages, e.g. /products/orac-decor/karnyzy
+  ...CATEGORY_PAGES.map((page) => categoryPagePath(page).replace(/\/$/, '')),
 ]
 
 async function makeRouteShells(routes, indexHtml) {

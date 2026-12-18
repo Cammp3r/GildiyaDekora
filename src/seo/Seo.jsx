@@ -68,7 +68,9 @@ export function Seo({
     const pageTitle = buildPageTitle(title)
     const canonicalUrl = absoluteUrl(canonicalPath || location.pathname)
     const imageUrl = absoluteUrl(image)
-    const robots = noindex ? 'noindex, nofollow' : 'index, follow'
+    // "follow" even on noindex pages, so crawlers still reach the products
+    // linked from filtered/search catalog views.
+    const robots = noindex ? 'noindex, follow' : 'index, follow'
 
     document.documentElement.lang = 'uk'
     document.title = pageTitle

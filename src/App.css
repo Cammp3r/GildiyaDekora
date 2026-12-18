@@ -15,9 +15,53 @@
   --accent2: #7a5c8a;
   --soft: #d4c9b8;
   --muted: #696157;
-  --serif: 'Cormorant Garamond', serif;
-  --body: 'Nunito', sans-serif;
-  --mono: 'Nunito', sans-serif;
+  --serif: 'Cormorant Garamond', 'Cormorant Fallback', serif;
+  --body: 'Nunito', 'Nunito Fallback', sans-serif;
+  --mono: 'Nunito', 'Nunito Fallback', sans-serif;
+}
+
+/* Fallback faces sized like the web fonts (widths measured on Ukrainian
+   text), so text keeps roughly the same line breaks while Google Fonts are
+   still loading — otherwise the hero heading jumped when the font arrived
+   (layout shift / CLS on the home page). */
+@font-face {
+  font-family: 'Cormorant Fallback';
+  src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Times');
+  font-weight: 300 500;
+  font-style: normal;
+  size-adjust: 95%;
+}
+
+@font-face {
+  font-family: 'Cormorant Fallback';
+  src: local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'), local('Times New Roman'), local('Times');
+  font-weight: 600 700;
+  font-style: normal;
+  size-adjust: 90%;
+}
+
+@font-face {
+  font-family: 'Cormorant Fallback';
+  src: local('Times New Roman Italic'), local('TimesNewRomanPS-ItalicMT'), local('Times New Roman'), local('Times');
+  font-weight: 300 700;
+  font-style: italic;
+  size-adjust: 89%;
+}
+
+@font-face {
+  font-family: 'Nunito Fallback';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 300 500;
+  font-style: normal;
+  size-adjust: 101%;
+}
+
+@font-face {
+  font-family: 'Nunito Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Arial');
+  font-weight: 600 800;
+  font-style: normal;
+  size-adjust: 97%;
 }
 
 html {
@@ -1351,6 +1395,12 @@ section {
   color: var(--ink);
 }
 
+/* Keeps a phrase (e.g. the company name) on one line: it either fits next to
+   the preceding words or moves to the next line as a whole. */
+.nowrap {
+  white-space: nowrap;
+}
+
 .about-text p {
   margin-bottom: 1rem;
   color: var(--muted);
@@ -1453,10 +1503,6 @@ section {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-}
-
-.filter-group-categories {
-  flex-basis: 100%;
 }
 
 .filter-group-label {
@@ -2336,7 +2382,11 @@ footer .logo-text {
   padding: 0 1rem;
 }
 
-.pagination button {
+.pagination button,
+.pagination .page-link {
+  display: inline-block;
+  text-decoration: none;
+  line-height: normal;
   padding: 8px 12px;
   border: 1px solid var(--soft);
   background: var(--cream);
@@ -2350,20 +2400,21 @@ footer .logo-text {
   transition: all 0.3s ease;
 }
 
-.pagination button:hover:not(:disabled) {
+.pagination button:hover:not(:disabled),
+.pagination a.page-link:hover {
   background: var(--accent);
   color: var(--cream);
   border-color: var(--accent);
   transform: scale(1.05);
 }
 
-.pagination button:disabled {
+.pagination button:disabled,
+.pagination .page-link.is-disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-.pagination button[style*="background-color: rgb(0, 123, 255)"],
-.pagination button[style*="background: #007bff"] {
+.pagination .page-link.is-current {
   background: var(--accent) !important;
   border-color: var(--accent) !important;
   color: var(--cream) !important;
@@ -2396,7 +2447,8 @@ footer .logo-text {
     gap: 5px !important;
   }
 
-  .pagination button {
+  .pagination button,
+  .pagination .page-link {
     padding: 6px 8px;
     font-size: 0.65rem;
   }
@@ -2454,54 +2506,6 @@ footer .logo-text {
   letter-spacing: 0.15em;
   text-transform: uppercase;
   color: rgba(245, 240, 232, 0.3);
-}
-
-/* ============== PAYMENT SUCCESS SCREEN ============== */
-.payment-success {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 4rem 1rem 6rem;
-  max-width: 480px;
-  margin: 0 auto;
-}
-
-.payment-success-icon {
-  width: 4.5rem;
-  height: 4.5rem;
-  border-radius: 50%;
-  background: rgba(0, 153, 102, 0.12);
-  border: 2px solid #009966;
-  color: #009966;
-  font-size: 2rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 1.5rem;
-}
-
-.payment-success-title {
-  font-size: 2.5rem;
-  font-weight: 300;
-  margin-bottom: 1rem;
-}
-
-.payment-success-text {
-  color: var(--muted);
-  font-size: 1rem;
-  line-height: 1.7;
-  margin-bottom: 0.5rem;
-}
-
-.payment-success-order {
-  font-family: var(--mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-top: 0.5rem;
 }
 
 /* ============== SCROLL TO TOP ============== */
@@ -2624,7 +2628,6 @@ footer .logo-text {
   .contact > .container,
   .about > .container,
   .cart > .container,
-  .checkout > .container,
   .product-details > .container {
     padding-left: 0;
     padding-right: 0;
@@ -2754,8 +2757,7 @@ footer .logo-text {
     width: 100%;
   }
 
-  .cart-summary-row,
-  .checkout-total {
+  .cart-summary-row {
     gap: 1rem;
     flex-wrap: wrap;
   }
@@ -2851,6 +2853,182 @@ footer .logo-text {
 
 .catalog-seo-text a:hover {
   text-decoration: underline;
+}
+
+/* ============== PRODUCT PAGE: ABOUT + SIMILAR ============== */
+.product-about {
+  max-width: 820px;
+  margin: 3.5rem 0 0;
+}
+
+.product-about h2,
+.product-similar h2 {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: var(--ink);
+}
+
+.product-about p {
+  color: var(--muted);
+  line-height: 1.75;
+  margin-bottom: 0.9rem;
+}
+
+.product-about a,
+.catalog-category-intro a {
+  color: var(--ink);
+}
+
+.product-similar {
+  margin: 3.5rem 0 1rem;
+}
+
+.product-similar-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 1.25rem;
+}
+
+.product-similar-card {
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.product-similar-image {
+  display: block;
+  aspect-ratio: 1 / 1;
+  background: #f4f1ec;
+  border: 1px solid var(--soft);
+  overflow: hidden;
+}
+
+.product-similar-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.product-similar-title {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.product-similar-card:hover .product-similar-title {
+  text-decoration: underline;
+}
+
+/* ============== CATALOG CATEGORY PAGES ============== */
+.catalog-category-intro {
+  max-width: 820px;
+  margin: 0.5rem 0 1.5rem;
+}
+
+.catalog-category-intro p {
+  color: var(--muted);
+  line-height: 1.75;
+  margin-bottom: 0.75rem;
+}
+
+.catalog-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+}
+
+.catalog-sections a {
+  display: inline-block;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--soft);
+  border-radius: 999px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.catalog-sections a:hover,
+.catalog-sections a[aria-current='page'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--cream);
+}
+
+/* ============== PRODUCT INDEX (/katalog-tovariv/) ============== */
+.product-index {
+  padding: 4rem 0 6rem;
+}
+
+.product-index-intro {
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 720px;
+  margin: 1.5rem 0 2.5rem;
+}
+
+.product-index-brand {
+  margin-bottom: 3rem;
+}
+
+.product-index-brand > h2 {
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+}
+
+.product-index-group {
+  margin-bottom: 2rem;
+}
+
+.product-index-group h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.product-index-count {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.product-index-group ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  columns: 3 260px;
+  column-gap: 2rem;
+}
+
+.product-index-group li {
+  break-inside: avoid;
+  padding: 0.2rem 0;
+  line-height: 1.5;
+}
+
+.product-index a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.product-index a:hover {
+  text-decoration: underline;
+}
+
+.product-index-loading {
+  color: var(--muted);
 }
 
 /* ============== SEO LANDING PAGES ============== */

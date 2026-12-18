@@ -27,23 +27,18 @@ export default function HomePage() {
           '@type': 'LocalBusiness',
           '@id': 'https://gihldihja-decora.ua/#business',
           name: 'Гільдія Декора',
+          // The Google Business Profile is listed as «НТЧП "Гильдия Декора"»;
+          // the alternate names let Google match it to this site.
+          alternateName: ['Гильдия Декора', 'НТЧП «Гильдия Декора»'],
           description: 'Офіційний дилер OIKOS в Україні. Продаж та нанесення декоративних фарб, венеціанської штукатурки, мікроцементу OIKOS та ліпнини ORAC DECOR у Києві.',
           url: 'https://gihldihja-decora.ua',
           telephone: '+380675039352',
           email: 'gildiya@meta.ua',
           image: 'https://gihldihja-decora.ua/logo-transparent.png',
           priceRange: '₴₴₴',
-          // Mirrors the real, publicly-visible rating on the Google Business
-          // Profile — kept here rather than duplicated onto every individual
-          // product page, since these reviews are about the business as a
-          // whole (service, delivery), not any specific paint or moulding.
-          aggregateRating: {
-            '@type': 'AggregateRating',
-            ratingValue: 5.0,
-            reviewCount: 5,
-            bestRating: 5,
-            worstRating: 1,
-          },
+          // No aggregateRating here: the Google Business Profile reviews are
+          // not shown on this page, and Google ignores (and may flag) a
+          // business marking up its own rating without visible reviews.
           address: {
             '@type': 'PostalAddress',
             streetAddress: 'вул. Сергія Гусовського 12/7, оф. 10',
@@ -51,11 +46,9 @@ export default function HomePage() {
             addressCountry: 'UA',
             postalCode: '04050',
           },
-          geo: {
-            '@type': 'GeoCoordinates',
-            latitude: 50.4501,
-            longitude: 30.5234,
-          },
+          // No "geo" here: the old coordinates were the centre of Kyiv, not
+          // the office. The map location comes from the Google profile below.
+          hasMap: 'https://share.google/6uTmN2kPF7SfzVvX6',
           openingHoursSpecification: [
             {
               '@type': 'OpeningHoursSpecification',
@@ -67,6 +60,7 @@ export default function HomePage() {
           sameAs: [
             'https://www.facebook.com/GildiyaDecora/',
             'https://www.instagram.com/gildiya_decora/',
+            'https://www.google.com/search?kgmid=/g/11hyhf1pbn',
           ],
           hasOfferCatalog: {
             '@type': 'OfferCatalog',
@@ -168,7 +162,7 @@ export default function HomePage() {
         <div className="container">
           <div className="about-content">
             <div className="about-text">
-              <h2>О компанії "Гільдія Декора"</h2>
+              <h2>О компанії <span className="nowrap">"Гільдія Декора"</span></h2>
               <p>
                 Ми є офіційним дилером італійської компанії <strong>OIKOS</strong> в Україні.
                 Протягом років ми забезпечуємо продаж та нанесення

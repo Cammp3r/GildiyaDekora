@@ -1,5 +1,5 @@
 import './App.css'
-import { Suspense, lazy } from 'react'
+import { Suspense } from 'react'
 import Header from './components/Header.jsx'
 import Footer from './components/Footer.jsx'
 import ScrollToTop from './components/ScrollToTop.jsx'
@@ -8,19 +8,25 @@ import { Route, Routes } from 'react-router-dom'
 import HomePage from './pages/HomePage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
-const ProductsPage = lazy(() => import('./pages/ProductsPage.jsx'))
-const ProductDetailsPage = lazy(() => import('./pages/ProductDetailsPage.jsx'))
-const GalleryPage = lazy(() => import('./pages/GalleryPage.jsx'))
-const ContactPage = lazy(() => import('./pages/ContactPage.jsx'))
-const CartPage = lazy(() => import('./pages/CartPage.jsx'))
-const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage.jsx'))
-const ReturnPolicyPage = lazy(() => import('./pages/ReturnPolicyPage.jsx'))
-const NanesennyaFarbyPage = lazy(() => import('./pages/seo/NanesennyaFarbyPage.jsx'))
-const KupytyLipnynyKyivPage = lazy(() => import('./pages/seo/KupytyLipnynyKyivPage.jsx'))
-const KupytyFarbuOikosKyivPage = lazy(() => import('./pages/seo/KupytyFarbuOikosKyivPage.jsx'))
-const KupytyEliteDecorKyivPage = lazy(() => import('./pages/seo/KupytyEliteDecorKyivPage.jsx'))
-const KupytyFarbuDlyaStinKyivPage = lazy(() => import('./pages/seo/KupytyFarbuDlyaStinKyivPage.jsx'))
-const OplataIDostavkaPage = lazy(() => import('./pages/seo/OplataIDostavkaPage.jsx'))
+import {
+  CartPage,
+  ContactPage,
+  GalleryPage,
+  KupytyEliteDecorKyivPage,
+  KupytyFarbuDlyaStinKyivPage,
+  KupytyFarbuOikosKyivPage,
+  KupytyLipnynyKyivPage,
+  NanesennyaFarbyPage,
+  OplataIDostavkaPage,
+  PrivacyPolicyPage,
+  ProductDetailsPage,
+  ProductIndexPage,
+  ProductsPage,
+  ReturnPolicyPage,
+  VenetsianskaShtukaturkaPage,
+  MikrotsementPage,
+  FasadniFarbyPage,
+} from './routes.jsx'
 
 function App() {
   return (
@@ -42,6 +48,9 @@ function App() {
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/products/orac-decor" element={<ProductsPage />} />
           <Route path="/products/elite-decor" element={<ProductsPage />} />
+          <Route path="/products/oikos/:categorySlug" element={<ProductsPage />} />
+          <Route path="/products/orac-decor/:categorySlug" element={<ProductsPage />} />
+          <Route path="/products/elite-decor/:categorySlug" element={<ProductsPage />} />
           <Route path="/products/:id" element={<ProductDetailsPage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/gallery" element={<GalleryPage />} />
@@ -52,6 +61,10 @@ function App() {
           <Route path="/kupyty-elite-decor-kyiv" element={<KupytyEliteDecorKyivPage />} />
           <Route path="/kupyty-farbu-dlya-stin-kyiv" element={<KupytyFarbuDlyaStinKyivPage />} />
           <Route path="/oplata-i-dostavka" element={<OplataIDostavkaPage />} />
+          <Route path="/katalog-tovariv" element={<ProductIndexPage />} />
+          <Route path="/venetsianska-shtukaturka-kyiv" element={<VenetsianskaShtukaturkaPage />} />
+          <Route path="/mikrotsement-kyiv" element={<MikrotsementPage />} />
+          <Route path="/fasadni-farby-kyiv" element={<FasadniFarbyPage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/return-policy" element={<ReturnPolicyPage />} />
           <Route path="*" element={<NotFoundPage />} />

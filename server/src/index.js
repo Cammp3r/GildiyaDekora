@@ -3,15 +3,11 @@ import dotenv from 'dotenv'
 import express from 'express'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PrismaClient } from '@prisma/client'
-import { createAdminRouter } from './routes/admin.js'
 import { createNotifyRouter } from './routes/notify.js'
-import { createReviewsRouter } from './routes/reviews.js'
 
 const currentDir = dirname(fileURLToPath(import.meta.url))
 dotenv.config({ path: resolve(currentDir, '../.env') })
 
-const prisma = new PrismaClient()
 const app = express()
 
 const frontendUrl = String(process.env.FRONTEND_URL ?? '').trim() || 'http://localhost:5173'
@@ -19,8 +15,6 @@ const corsOrigins = String(process.env.CORS_ORIGIN ?? frontendUrl)
   .split(',')
   .map((value) => value.trim())
   .filter(Boolean)
-
-app.locals.prisma = prisma
 
 const restrictedCors = cors({
   origin(origin, callback) {
@@ -44,22 +38,6 @@ app.use(
     telegramChatId: String(process.env.TELEGRAM_CHAT_ID ?? '').trim(),
   })
 )
-
-app.use(
-  '/api/admin',
-  restrictedCors,
-  createAdminRouter({
-    adminToken: String(process.env.ADMIN_API_TOKEN ?? '').trim(),
-  })
-)
-
-// Deliberately open to any origin (read: public review data anyway; write:
-// moderated before publishing) — the Netlify build's prerender step renders
-// every product page against a local preview server (http://localhost:4174,
-// not the production domain), so restricting this to the production origin
-// would silently strip aggregateRating/review from the static HTML Google
-// actually crawls, even though it'd keep working for real site visitors.
-app.use('/api/reviews', cors(), createReviewsRouter())
 
 // Public, lightweight endpoint for external uptime monitoring; no database calls.
 app.get('/ping', (_req, res) => {
@@ -86,8 +64,7 @@ const server = app.listen(port, () => {
 
 async function shutdown(signal) {
   console.log(`Received ${signal}, shutting down...`)
-  server.close(async () => {
-    await prisma.$disconnect()
+  server.close(() => {
     process.exit(0)
   })
 }

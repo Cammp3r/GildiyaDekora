@@ -73,7 +73,7 @@ export function SeoLandingPage({
               <h2>Як нас знайти</h2>
               <p>
                 <strong>Адреса:</strong>{' '}
-                <a href="https://maps.app.goo.gl/dRX4TLoQzrdfMqeS9" target="_blank" rel="noreferrer noopener">
+                <a href="https://share.google/6uTmN2kPF7SfzVvX6" target="_blank" rel="noreferrer noopener">
                   м. Київ, вул. Сергія Гусовського 12/7, оф.10
                 </a>
                 <br />

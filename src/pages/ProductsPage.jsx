@@ -1,7 +1,16 @@
 import { catalogPrice } from '../utils/prices.js'
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { oikosProductsDb, loadOracDecorProducts, loadEliteDecorProducts } from '../data/products.js'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { oikosProductsDb } from '../data/products.js'
+import { useBrandProducts } from '../data/useBrandProducts.js'
+import {
+  BRAND_CATALOG_PATHS,
+  categoryPagePath,
+  categoryPagesForBrand,
+  findCategoryPage,
+  findCategoryPageByCategory,
+} from '../data/catalogCategories.js'
+import NotFoundPage from './NotFoundPage.jsx'
 import { useCart } from '../cart/CartContext.jsx'
 import { Seo } from '../seo/Seo.jsx'
 import { useEurRate } from '../context/ExchangeRateContext.jsx'
@@ -92,57 +101,55 @@ function LazyImage({ src, alt, className }) {
   )
 }
 
+// /products/<brand>/<slug>/ → the category (or ELITE collection) page, or
+// null when the path is not a category page. `invalid` marks an unknown slug.
+function parseCategoryRoute(pathname) {
+  const match = pathname.match(/^\/products\/(oikos|orac-decor|elite-decor)\/([^/]+)$/)
+  if (!match) return { brand: null, page: null, invalid: false }
+  let slug = match[2]
+  try {
+    slug = decodeURIComponent(slug)
+  } catch {
+    // keep the raw slug; it will simply not match any page
+  }
+  const page = findCategoryPage(match[1], slug)
+  return { brand: match[1], page, invalid: !page }
+}
+
 export default function ProductsPage() {
-  const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const normalizedPath = location.pathname.replace(/\/+$/, '') || '/'
-  const brandFromPath = normalizedPath === '/products/orac-decor'
-    ? 'orac-decor'
-    : normalizedPath === '/products/elite-decor'
-      ? 'elite-decor'
-      : null
+  if (parseCategoryRoute(normalizedPath).invalid) return <NotFoundPage />
+  return <CatalogPage />
+}
+
+function CatalogPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const normalizedPath = location.pathname.replace(/\/+$/, '') || '/'
+  const categoryRoute = parseCategoryRoute(normalizedPath)
+  const categoryPage = categoryRoute.page
+  const brandFromPath = categoryRoute.brand
+    ?? (normalizedPath === '/products/orac-decor'
+      ? 'orac-decor'
+      : normalizedPath === '/products/elite-decor'
+        ? 'elite-decor'
+        : null)
   const brandFromUrl = brandFromPath || searchParams.get('brand') || 'oikos'
   // Trailing slash matters: prerendered directory routes 301 to add it on
   // Netlify, so the catalog's canonical/internal-link base must already be final.
-  const catalogBasePath = brandFromUrl === 'orac-decor'
-    ? '/products/orac-decor/'
-    : brandFromUrl === 'elite-decor'
-      ? '/products/elite-decor/'
-      : '/products/'
+  const brandBasePath = BRAND_CATALOG_PATHS[brandFromUrl] ?? '/products/'
+  const catalogBasePath = categoryPage ? categoryPagePath(categoryPage) : brandBasePath
 
-  const [brandProducts, setBrandProducts] = useState(null)
-  const [brandLoading, setBrandLoading] = useState(false)
-
-  useEffect(() => {
-    if (brandFromUrl !== 'orac-decor' && brandFromUrl !== 'elite-decor') {
-      setBrandProducts(null)
-      setBrandLoading(false)
-      return undefined
-    }
-
-    let cancelled = false
-    setBrandProducts(null)
-    setBrandLoading(true)
-    const loadProducts = brandFromUrl === 'orac-decor'
-      ? loadOracDecorProducts
-      : loadEliteDecorProducts
-
-    loadProducts().then((data) => {
-      if (!cancelled) {
-        setBrandProducts(data)
-        setBrandLoading(false)
-      }
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [brandFromUrl])
+  const isLazyBrand = brandFromUrl === 'orac-decor' || brandFromUrl === 'elite-decor'
+  const brandProducts = useBrandProducts(isLazyBrand ? brandFromUrl : null)
+  const brandLoading = isLazyBrand && !brandProducts
 
   const activeProducts = useMemo(() => {
-    if (brandFromUrl === 'orac-decor' || brandFromUrl === 'elite-decor') return brandProducts ?? []
+    if (isLazyBrand) return brandProducts ?? []
     return oikosProductsDb
-  }, [brandFromUrl, brandProducts])
+  }, [isLazyBrand, brandProducts])
 
   const categories = useMemo(
     () => [...new Set(activeProducts.map((p) => p.category))],
@@ -150,10 +157,12 @@ export default function ProductsPage() {
   )
 
   const categoryFromUrl = searchParams.get('category') || 'all'
-  const selectedCategory =
-    categoryFromUrl === 'all' || categories.includes(categoryFromUrl)
+  const selectedCategory = categoryPage
+    ? (categoryPage.category ?? 'all')
+    : categoryFromUrl === 'all' || categories.includes(categoryFromUrl)
       ? categoryFromUrl
       : 'all'
+  const selectedCollection = categoryPage?.collection ?? null
   const searchQuery = searchParams.get('q') || ''
   const currentPage = getPositivePage(searchParams.get('page'))
   const { addItem } = useCart()
@@ -183,7 +192,7 @@ export default function ProductsPage() {
   const ITEMS_PER_PAGE = usesOracGrid ? 15 : 16
 
   const brandName = brandFromUrl === 'orac-decor' ? 'ORAC DECOR' : brandFromUrl === 'elite-decor' ? 'ELITE DECOR' : 'OIKOS'
-  const catalogHeading =
+  const brandCatalogHeading =
     brandFromUrl === 'orac-decor'
       ? 'Ліпнина ORAC DECOR у Києві'
       : brandFromUrl === 'elite-decor'
@@ -197,34 +206,51 @@ export default function ProductsPage() {
     brandFromUrl === 'orac-decor' || brandFromUrl === 'elite-decor'
       ? 'Пошук товару (назва, категорія)'
       : 'Пошук фарби (назва, ефект)'
-  const seoTitle =
-    selectedCategory !== 'all'
+  const catalogHeading = categoryPage ? categoryPage.h1 : brandCatalogHeading
+  const seoTitle = categoryPage
+    ? categoryPage.title
+    : selectedCategory !== 'all'
       ? `${selectedCategory} ${brandName} — купити в Києві`
       : brandFromUrl === 'orac-decor'
         ? 'Купити ліпнину ORAC DECOR у Києві | Карнизи, молдинги, панелі'
         : brandFromUrl === 'elite-decor'
           ? 'Купити ліпнину ELITE DECOR у Києві | Gaudi Decor, Grand Decor'
         : 'Купити декоративну фарбу OIKOS у Києві | Штукатурка, мікроцемент, венеціанка'
-  const seoDescription =
-    selectedCategory !== 'all'
+  const seoDescription = categoryPage
+    ? categoryPage.description
+    : selectedCategory !== 'all'
       ? `${selectedCategory} ${brandName}: перегляньте товари, фото, характеристики та замовте консультацію в Гільдії Декора, Київ.`
       : brandFromUrl === 'orac-decor'
         ? 'Офіційний дилер ORAC DECOR в Україні. Купити ліпнину, карнизи, молдинги, декоративні панелі ORAC DECOR у Києві. Ціни, фото, консультація — Гільдія Декора.'
         : brandFromUrl === 'elite-decor'
           ? 'Купити ліпнину ELITE DECOR у Києві: Gaudi Decor і Grand Decor, актуальні ціни, фото, доставка та консультація — Гільдія Декора.'
         : 'Офіційний дилер OIKOS в Україні. Купити декоративну фарбу, венеціанську штукатурку, мікроцемент OIKOS у Києві. 840+ відтінків, ціни, доставка — Гільдія Декора.'
-  const seoKeywords = brandFromUrl === 'orac-decor'
+  const seoKeywords = categoryPage
+    ? `${categoryPage.name} ${brandName}, купити ${categoryPage.name.toLowerCase()} Київ, ${categoryPage.h1}, ${brandName} Київ`
+    : brandFromUrl === 'orac-decor'
     ? 'ORAC DECOR Київ, купити ORAC DECOR, ліпнина Київ, карнизи молдинги, купити ліпнину, декоративна ліпнина купити, ORAC DECOR ціна, купить ORAC DECOR Украина, лепнина Киев, карнизы молдинги купить, потолочный плинтус орак декор, потолочный плинтус ORAC DECOR, купить потолочный плинтус Киев, потолочный карниз орак, лепнина из полиуретана Киев, молдинги для стен купить, розетки потолочные ORAC DECOR'
     : brandFromUrl === 'elite-decor'
       ? 'ELITE DECOR Київ, купити ELITE DECOR, Gaudi Decor, Grand Decor, ліпнина Київ, карнизи, молдинги, декоративні панелі, ціни Elite Decor'
     : 'купити декоративну фарбу OIKOS, купити штукатурку Київ, купити венеціанську штукатурку, декоративні матеріали OIKOS, мікроцемент купити, ottocento farba, supercolor oikos, ottocento oikos, купить краску OIKOS, купить краску oikos Киев, купить OIKOS Украина, краска OIKOS цена, декоративная краска OIKOS, купить декоративную краску Киев, ottocento oikos купить, ottocento краска купить, микроцемент Киев купить, венецианская штукатурка OIKOS, декоративная штукатурка цена Украина, supercolor oikos купить'
-  const seoCanonical = selectedCategory === 'all'
-    ? catalogBasePath
-    : `${catalogBasePath}?category=${encodeURIComponent(selectedCategory)}`
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
   }, [])
+
+  // Old links like /products/orac-decor/?category=Карнизи now have their own
+  // page (/products/orac-decor/karnyzy/): move there, keeping other filters.
+  const legacyCategoryPage = !categoryPage && categoryFromUrl !== 'all'
+    ? findCategoryPageByCategory(brandFromUrl, categoryFromUrl)
+    : null
+  useEffect(() => {
+    if (!legacyCategoryPage) return
+    const params = new URLSearchParams(searchParams)
+    params.delete('category')
+    params.delete('brand')
+    params.delete('page')
+    const search = params.toString()
+    navigate(`${categoryPagePath(legacyCategoryPage)}${search ? `?${search}` : ''}`, { replace: true })
+  }, [legacyCategoryPage, navigate, searchParams])
 
   useEffect(() => {
     if (prevBrand.current !== brandFromUrl) {
@@ -286,8 +312,8 @@ export default function ProductsPage() {
       type = selectedType,
     } = {}) => {
       const params = new URLSearchParams()
-      if (!brandFromPath && brand) params.set('brand', brand)
-      if (category && category !== 'all') params.set('category', category)
+      if (!brandFromPath && brand && brand !== 'oikos') params.set('brand', brand)
+      if (!categoryPage && category && category !== 'all') params.set('category', category)
       if (query) params.set('q', query)
       if (sort && sort !== 'default') params.set('sort', sort)
       if (nextPriceMin) params.set('priceMin', nextPriceMin)
@@ -296,7 +322,7 @@ export default function ProductsPage() {
       if (page > 1) params.set('page', String(page))
       return params
     },
-    [brandFromPath, brandFromUrl, currentPage, priceMax, priceMin, searchQuery, selectedCategory, selectedType, sortOrder],
+    [brandFromPath, brandFromUrl, categoryPage, currentPage, priceMax, priceMin, searchQuery, selectedCategory, selectedType, sortOrder],
   )
 
   const updateCatalogParams = useCallback(
@@ -310,10 +336,6 @@ export default function ProductsPage() {
     const search = buildCatalogParams().toString()
     return search ? `?${search}` : ''
   }, [buildCatalogParams])
-
-  const handleCategoryFilter = (category) => {
-    updateCatalogParams({ category, page: 1 })
-  }
 
   const filteredProducts = useMemo(() => {
     const minNum = priceMin !== '' ? Number(priceMin) : null
@@ -331,7 +353,9 @@ export default function ProductsPage() {
     const normTokens = tokens.map((t) => normLookalike(t))
     const hasSearch = tokens.length > 0
 
-    const byBrand = activeProducts
+    const byBrand = selectedCollection
+      ? activeProducts.filter((p) => p.subcategory === selectedCollection)
+      : activeProducts
     const byType = selectedType === 'all' ? byBrand : byBrand.filter((p) => p.productType === selectedType)
     const byCategory =
       selectedCategory === 'all'
@@ -345,8 +369,8 @@ export default function ProductsPage() {
     } else {
       const searchPool =
         selectedCategory === 'all'
-          ? activeProducts
-          : activeProducts.filter((p) => p.category === selectedCategory)
+          ? byBrand
+          : byBrand.filter((p) => p.category === selectedCategory)
 
       result = searchPool
         .filter((p) => {
@@ -390,7 +414,7 @@ export default function ProductsPage() {
     }
 
     return result
-  }, [searchQuery, selectedCategory, brandFromUrl, priceMin, priceMax, sortOrder, selectedType, activeProducts, eurRate])
+  }, [searchQuery, selectedCategory, selectedCollection, brandFromUrl, priceMin, priceMax, sortOrder, selectedType, activeProducts, eurRate])
 
   const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE)
   const activePage = totalPages > 0 ? Math.min(currentPage, totalPages) : 1
@@ -403,13 +427,61 @@ export default function ProductsPage() {
     priceMax !== '',
     sortOrder !== 'default',
     selectedType !== 'all',
-    selectedCategory !== 'all',
+    !categoryPage && selectedCategory !== 'all',
   ].filter(Boolean).length
 
   const resetAllFilters = () => {
     setPriceMinInput('')
     setPriceMaxInput('')
     updateCatalogParams({ category: 'all', sort: 'default', priceMin: '', priceMax: '', type: 'all', page: 1 })
+  }
+
+  // Indexing policy: the brand catalog, its categories and their numbered
+  // pages are indexable, each canonical to itself. Search results, price
+  // and type filters and sorting only re-arrange the same products, so they
+  // are noindex (links are still followed) to avoid duplicate pages.
+  const isFilteredView =
+    Boolean(searchQuery) || sortOrder !== 'default' || priceMin !== '' || priceMax !== '' || selectedType !== 'all'
+  const canonicalParams = new URLSearchParams()
+  if (!categoryPage && selectedCategory !== 'all') canonicalParams.set('category', selectedCategory)
+  if (activePage > 1) canonicalParams.set('page', String(activePage))
+  const canonicalSearch = canonicalParams.toString()
+  const seoCanonical = `${catalogBasePath}${canonicalSearch ? `?${canonicalSearch}` : ''}`
+  const pagedSeoTitle = activePage > 1
+    ? `${categoryPage ? categoryPage.h1 : selectedCategory !== 'all' ? `${selectedCategory} ${brandName}` : catalogHeading} — сторінка ${activePage}`
+    : seoTitle
+  const pagedSeoDescription = activePage > 1 ? `${seoDescription} Сторінка ${activePage}.` : seoDescription
+
+  // Pagination uses real links (not buttons), so search engines can follow
+  // them to every catalog page and, through those, to every product.
+  const pageHref = (page) => {
+    const search = buildCatalogParams({ page }).toString()
+    return `${catalogBasePath}${search ? `?${search}` : ''}`
+  }
+
+  const renderPageLink = ({ page, disabled = false, current = false, rel, children }) => {
+    if (disabled || current) {
+      return (
+        <span
+          className={`page-link${current ? ' is-current' : ' is-disabled'}`}
+          aria-current={current ? 'page' : undefined}
+          aria-disabled={disabled || undefined}
+        >
+          {children}
+        </span>
+      )
+    }
+    return (
+      <Link
+        to={pageHref(page)}
+        replace
+        rel={rel}
+        className="page-link"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      >
+        {children}
+      </Link>
+    )
   }
 
   const formatPrice = (product) => {
@@ -422,14 +494,42 @@ export default function ProductsPage() {
   return (
     <section className="products">
       <Seo
-        title={seoTitle}
-        description={seoDescription}
+        title={pagedSeoTitle}
+        description={pagedSeoDescription}
         keywords={seoKeywords}
         canonicalPath={seoCanonical}
-        noindex={Boolean(searchQuery)}
+        noindex={isFilteredView}
       />
       <div className="container">
         <h1 className="section-title">{catalogHeading}</h1>
+
+        {categoryPage && activePage === 1 && (
+          <div className="catalog-category-intro">
+            {categoryPage.intro.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+          </div>
+        )}
+
+        <nav aria-label="Розділи каталогу">
+          <ul className="catalog-sections">
+            <li>
+              <Link to={brandBasePath} aria-current={!categoryPage && selectedCategory === 'all' ? 'page' : undefined}>
+                Усі товари {brandName}
+              </Link>
+            </li>
+            {categoryPagesForBrand(brandFromUrl).map((page) => (
+              <li key={page.slug}>
+                <Link
+                  to={categoryPagePath(page)}
+                  aria-current={categoryPage?.slug === page.slug ? 'page' : undefined}
+                >
+                  {page.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         <div className="products-search">
           <input
@@ -468,26 +568,6 @@ export default function ProductsPage() {
 
         {filterOpen && (
           <div className="filter-panel">
-            <div className="filter-group filter-group-categories">
-              <span className="filter-group-label">Категорія:</span>
-              <div className="products-filter">
-                <button
-                  className={`filter-btn ${selectedCategory === 'all' ? 'active' : ''}`}
-                  onClick={() => handleCategoryFilter('all')}
-                >
-                  Усі товари
-                </button>
-                {categories.map((category) => (
-                  <button
-                    key={category}
-                    className={`filter-btn ${selectedCategory === category ? 'active' : ''}`}
-                    onClick={() => handleCategoryFilter(category)}
-                  >
-                    {category}
-                  </button>
-                ))}
-              </div>
-            </div>
             <div className="filter-group">
               <span className="filter-group-label">Ціна (грн):</span>
               <div className="filter-price-row">
@@ -660,34 +740,8 @@ export default function ProductsPage() {
               flexWrap: 'wrap',
             }}
           >
-            <button
-              onClick={() => {
-                updateCatalogParams({ page: 1 })
-              }}
-              disabled={activePage === 1}
-              style={{
-                padding: '8px 12px',
-                cursor: activePage === 1 ? 'not-allowed' : 'pointer',
-                opacity: activePage === 1 ? 0.5 : 1,
-              }}
-            >
-              Перша
-            </button>
-
-            <button
-              onClick={() => {
-                const page = Math.max(1, activePage - 1)
-                updateCatalogParams({ page })
-              }}
-              disabled={activePage === 1}
-              style={{
-                padding: '8px 12px',
-                cursor: activePage === 1 ? 'not-allowed' : 'pointer',
-                opacity: activePage === 1 ? 0.5 : 1,
-              }}
-            >
-              Назад
-            </button>
+            {renderPageLink({ page: 1, disabled: activePage === 1, children: 'Перша' })}
+            {renderPageLink({ page: activePage - 1, disabled: activePage === 1, rel: 'prev', children: 'Назад' })}
 
             <div
               style={{
@@ -704,55 +758,13 @@ export default function ProductsPage() {
                 .map((page, idx, arr) => (
                   <span key={page}>
                     {idx > 0 && arr[idx - 1] !== page - 1 && <span>...</span>}
-                    <button
-                      onClick={() => {
-                        updateCatalogParams({ page })
-                        window.scrollTo({ top: 0, behavior: 'smooth' })
-                      }}
-                      style={{
-                        padding: '8px 12px',
-                        fontWeight: page === activePage ? 'bold' : 'normal',
-                        backgroundColor: page === activePage ? '#007bff' : 'transparent',
-                        color: page === activePage ? 'white' : 'inherit',
-                        border: page === activePage ? 'none' : '1px solid #ccc',
-                        cursor: 'pointer',
-                        borderRadius: '4px',
-                      }}
-                    >
-                      {page}
-                    </button>
+                    {renderPageLink({ page, current: page === activePage, children: page })}
                   </span>
                 ))}
             </div>
 
-            <button
-              onClick={() => {
-                const page = Math.min(totalPages, activePage + 1)
-                updateCatalogParams({ page })
-              }}
-              disabled={activePage === totalPages}
-              style={{
-                padding: '8px 12px',
-                cursor: activePage === totalPages ? 'not-allowed' : 'pointer',
-                opacity: activePage === totalPages ? 0.5 : 1,
-              }}
-            >
-              Далі
-            </button>
-
-            <button
-              onClick={() => {
-                updateCatalogParams({ page: totalPages })
-              }}
-              disabled={activePage === totalPages}
-              style={{
-                padding: '8px 12px',
-                cursor: activePage === totalPages ? 'not-allowed' : 'pointer',
-                opacity: activePage === totalPages ? 0.5 : 1,
-              }}
-            >
-              Остання
-            </button>
+            {renderPageLink({ page: activePage + 1, disabled: activePage === totalPages, rel: 'next', children: 'Далі' })}
+            {renderPageLink({ page: totalPages, disabled: activePage === totalPages, children: 'Остання' })}
 
             <div
               style={{
@@ -772,7 +784,7 @@ export default function ProductsPage() {
           </div>
         )}
 
-        {selectedCategory === 'all' && !searchQuery && (
+        {!categoryPage && selectedCategory === 'all' && !searchQuery && (
           <div className="catalog-seo-text">
             {brandFromUrl === 'oikos' ? (
               <>

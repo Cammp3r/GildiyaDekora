@@ -2,7 +2,7 @@ import PhoneInput from '../components/PhoneInput.jsx'
 import { isValidPhone } from '../utils/phone.js'
 import { useEffect, useState } from 'react'
 import { Seo } from '../seo/Seo.jsx'
-import { notifyTelegram } from '../utils/telegramNotify.js'
+import { deliverSubmission } from '../utils/formDelivery.js'
 
 const CONTACT_EMAIL = 'gildiya@meta.ua'
 const CONTACT_FORM_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`
@@ -174,30 +174,24 @@ export default function ContactPage() {
     setStatus('sending')
     setStatusMessage('Відправляємо повідомлення...')
 
-    try {
-      const response = await fetch(CONTACT_FORM_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-        },
-        body: cleanFormData,
-      })
+    const delivered = await deliverSubmission({
+      telegramPayload: { type: 'contact', ...values },
+      emailEndpoint: CONTACT_FORM_ENDPOINT,
+      emailData: cleanFormData,
+    })
 
-      if (!response.ok) {
-        throw new Error('Message was not sent')
-      }
-
-      form.reset()
-      saveContactSubmission()
-      setErrors(initialErrors)
-      setStatus('success')
-      setStatusMessage('Дякуємо! Повідомлення відправлено.')
-      notifyTelegram({ type: 'contact', ...values })
-      window.gtag?.('event', 'conversion', { send_to: 'AW-18195334174/7WNrCLW1lM0cEJ6Im-RD', transaction_id: '' })
-    } catch {
+    if (!delivered) {
       setStatus('error')
       setStatusMessage('Не вдалося відправити повідомлення. Спробуйте ще раз або зателефонуйте нам.')
+      return
     }
+
+    form.reset()
+    saveContactSubmission()
+    setErrors(initialErrors)
+    setStatus('success')
+    setStatusMessage('Дякуємо! Повідомлення відправлено.')
+    window.gtag?.('event', 'conversion', { send_to: 'AW-18195334174/7WNrCLW1lM0cEJ6Im-RD', transaction_id: '' })
   }
 
   return (
@@ -218,7 +212,7 @@ export default function ContactPage() {
             <div className="contact-info">
               <div className="contact-item">
                 <h2>Адреса</h2>
-                <p><a href="https://maps.app.goo.gl/dRX4TLoQzrdfMqeS9">м. Київ, вул. Сергія Гусовського 12/7, оф.10 </a></p>
+                <p><a href="https://share.google/6uTmN2kPF7SfzVvX6" target="_blank" rel="noreferrer noopener">м. Київ, вул. Сергія Гусовського 12/7, оф.10 </a></p>
               </div>
               <div className="contact-item">
                 <h2>Email</h2>

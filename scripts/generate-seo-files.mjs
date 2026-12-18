@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { CATEGORY_PAGES, categoryPagePath } from '../src/data/catalogCategories.js'
 
 const ROOT = process.cwd()
 const DIST_DIR = path.join(ROOT, 'dist')
@@ -29,6 +30,11 @@ const STATIC_ROUTES = [
   { path: '/kupyty-elite-decor-kyiv/', priority: '0.9', changefreq: 'monthly' },
   { path: '/kupyty-farbu-dlya-stin-kyiv/', priority: '0.9', changefreq: 'monthly' },
   { path: '/oplata-i-dostavka/', priority: '0.7', changefreq: 'monthly' },
+  { path: '/katalog-tovariv/', priority: '0.6', changefreq: 'weekly' },
+  { path: '/venetsianska-shtukaturka-kyiv/', priority: '0.9', changefreq: 'monthly' },
+  { path: '/mikrotsement-kyiv/', priority: '0.9', changefreq: 'monthly' },
+  { path: '/fasadni-farby-kyiv/', priority: '0.9', changefreq: 'monthly' },
+  ...CATEGORY_PAGES.map((page) => ({ path: categoryPagePath(page), priority: '0.8', changefreq: 'weekly' })),
 ]
 
 function escapeXml(value) {
@@ -137,25 +143,32 @@ const sitemap = [
   '',
 ].join('\n')
 
+// AI crawlers (search + training) are welcome, with the same limits as
+// everyone else. A bot that has its own group ignores the "*" group, so the
+// Disallow lines must be repeated here — otherwise AI bots could crawl /cart.
+const AI_BOTS = [
+  'GPTBot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'ClaudeBot',
+  'Claude-SearchBot',
+  'Claude-User',
+  'anthropic-ai',
+  'PerplexityBot',
+  'Perplexity-User',
+  'Google-Extended',
+  'Applebot-Extended',
+  'CCBot',
+]
+const CRAWL_RULES = ['Allow: /', 'Disallow: /cart', 'Disallow: /admin']
+
 const robots = [
   'User-agent: *',
-  'Allow: /',
-  'Disallow: /cart',
-  'Disallow: /order',
-  'Disallow: /admin',
+  ...CRAWL_RULES,
   '',
-  '# Allow AI crawlers — helps appear in AI-powered search results',
-  'User-agent: GPTBot',
-  'Allow: /',
-  '',
-  'User-agent: OAI-SearchBot',
-  'Allow: /',
-  '',
-  'User-agent: anthropic-ai',
-  'Allow: /',
-  '',
-  'User-agent: Claude-Web',
-  'Allow: /',
+  '# AI search and AI assistant crawlers',
+  ...AI_BOTS.map((bot) => `User-agent: ${bot}`),
+  ...CRAWL_RULES,
   '',
   `Sitemap: ${SITE_URL}/sitemap.xml`,
   '',

@@ -22,16 +22,24 @@ const MAX_TITLE_LENGTH = 65
 const SITE_NAME_SUFFIX_RE = new RegExp(`\\s*\\|\\s*${SITE_NAME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i')
 
 // Builds the final <title> tag: appends the site name once (callers should
-// not include it themselves) and truncates so the total stays within the
-// 35-65 char range SEO tools check for.
+// not include it themselves) and keeps the total within 65 chars.
+//
+// When too long, it drops the least important parts first — the site name,
+// then any trailing " — …" / " | …" phrase — and only cuts words as a last
+// resort. Cutting the end blindly used to remove product model codes (e.g.
+// three different "LED Карниз … Orac Decor C3…" pages got identical titles).
 export function buildPageTitle(title) {
   if (!title) return SITE_NAME
   const base = title.replace(SITE_NAME_SUFFIX_RE, '').trim()
-  const full = `${base} | ${SITE_NAME}`
-  if (full.length <= MAX_TITLE_LENGTH) return full
-
   const suffix = ` | ${SITE_NAME}`
-  const budget = MAX_TITLE_LENGTH - suffix.length - 1
-  if (budget <= 10) return `${full.slice(0, MAX_TITLE_LENGTH - 1)}…`
-  return `${base.slice(0, budget).trimEnd()}…${suffix}`
+  if (base.length + suffix.length <= MAX_TITLE_LENGTH) return `${base}${suffix}`
+  if (base.length <= MAX_TITLE_LENGTH) return base
+
+  const head = base.split(/\s+[—|]\s+/)[0].trim()
+  if (head.length + suffix.length <= MAX_TITLE_LENGTH) return `${head}${suffix}`
+  if (head.length <= MAX_TITLE_LENGTH) return head
+
+  const cut = head.slice(0, MAX_TITLE_LENGTH - 1)
+  const lastSpace = cut.lastIndexOf(' ')
+  return `${(lastSpace > 30 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`
 }

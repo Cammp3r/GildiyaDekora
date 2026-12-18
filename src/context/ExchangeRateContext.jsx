@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { FALLBACK_EUR_RATE, RATE_CACHE_KEY, RATE_CACHE_TTL, parseEurRate, priceInUah, validEurRate } from '../utils/prices.js'
+import { FALLBACK_EUR_RATE, RATE_CACHE_KEY, RATE_CACHE_TTL, parseEurRate, validEurRate } from '../utils/prices.js'
 
 function readCachedRate() {
   try {
@@ -71,5 +71,3 @@ export function ExchangeRateProvider({ children }) {
 // eslint-disable-next-line react-refresh/only-export-components
 export function useEurRate() { return useContext(ExchangeRateContext) }
 
-// eslint-disable-next-line react-refresh/only-export-components
-export function useConvertedPrice(product) { return priceInUah(product, useEurRate()) }
