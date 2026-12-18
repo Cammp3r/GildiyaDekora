@@ -226,6 +226,8 @@ function mapProduct(product, { brand = 'oikos', category, subcategory, sectionId
   return {
     id: String(product.id ?? product.url ?? product.name),
     title,
+    article: product.article ?? '',
+    kind: product.type ?? '',
     brand,
     category,
     subcategory,
@@ -377,6 +379,21 @@ export function loadEliteDecorProducts() {
     })
   }
   return _elitePromise
+}
+
+// Synchronous access to already-loaded brand data (null until loaded), so
+// pages can render the products on their very first render when main.jsx
+// has preloaded them — no "Завантаження…" flash, no layout shift.
+export function getLoadedBrandProducts(brand) {
+  if (brand === 'orac-decor') return _oracCache
+  if (brand === 'elite-decor') return _eliteCache
+  return null
+}
+
+export function loadBrandProducts(brand) {
+  if (brand === 'orac-decor') return loadOracDecorProducts()
+  if (brand === 'elite-decor') return loadEliteDecorProducts()
+  return Promise.resolve(null)
 }
 
 export function isOracProduct(id) {

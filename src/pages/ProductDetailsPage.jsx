@@ -3,7 +3,9 @@ import { variantLabel } from '../utils/variantLabel.js'
 import NotFoundPage from './NotFoundPage.jsx'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { oikosProductsDb, loadOracDecorProducts, loadEliteDecorProducts, isOracProduct, isEliteProduct } from '../data/products.js'
+import { oikosProductsDb, isOracProduct, isEliteProduct } from '../data/products.js'
+import { useBrandProducts } from '../data/useBrandProducts.js'
+import { buildProductCopy, getSimilarProducts } from '../data/productCopy.js'
 import { useCart } from '../cart/CartContext.jsx'
 import { Seo } from '../seo/Seo.jsx'
 import { absoluteUrl } from '../seo/seoUtils.js'
@@ -16,35 +18,19 @@ export default function ProductDetailsPage() {
   const navigate = useNavigate()
   const { addItem } = useCart()
   const eurRate = useEurRate()
-  const [oracProducts, setOracProducts] = useState(null)
-  const [oracLoading, setOracLoading] = useState(false)
   const decodedId = id ? decodeURIComponent(id) : ''
   const needsOrac = isOracProduct(decodedId)
   const needsElite = isEliteProduct(decodedId)
-
-  useEffect(() => {
-    if (needsOrac && oracProducts === null && !oracLoading) {
-      loadOracDecorProducts().then((data) => {
-        setOracProducts(data)
-        setOracLoading(false)
-      })
-    }
-    if (needsElite && oracProducts === null && !oracLoading) {
-      loadEliteDecorProducts().then((data) => {
-        setOracProducts(data)
-        setOracLoading(false)
-      })
-    }
-  }, [needsOrac, needsElite, oracProducts, oracLoading])
+  const brandProducts = useBrandProducts(needsOrac ? 'orac-decor' : needsElite ? 'elite-decor' : null)
 
   const product = useMemo(() => {
     if (!decodedId) return undefined
     if (needsOrac || needsElite) {
-      if (!oracProducts) return undefined
-      return oracProducts.find((p) => String(p.id) === decodedId)
+      if (!brandProducts) return undefined
+      return brandProducts.find((p) => String(p.id) === decodedId)
     }
     return oikosProductsDb.find((p) => String(p.id) === decodedId)
-  }, [decodedId, needsOrac, needsElite, oracProducts])
+  }, [decodedId, needsOrac, needsElite, brandProducts])
 
   const [activePhotoByProduct, setActivePhotoByProduct] = useState({})
   const [enlargedImage, setEnlargedImage] = useState(null)
@@ -82,7 +68,7 @@ export default function ProductDetailsPage() {
     )
   }, [location.pathname, location.search, navigate, returnTo])
 
-  if (oracLoading || ((needsOrac || needsElite) && oracProducts === null)) {
+  if ((needsOrac || needsElite) && !brandProducts) {
     return <div className="container" style={{ padding: '6rem 0', textAlign: 'center', color: 'var(--muted)' }}>Завантаження…</div>
   }
 
@@ -135,6 +121,9 @@ export default function ProductDetailsPage() {
   const shouldShowDescription = Boolean(product.description)
   const brandName = product.brand === 'orac-decor' ? 'ORAC DECOR' : product.brand === 'elite-decor' ? 'ELITE DECOR' : 'OIKOS'
   const productPath = `/products/${encodeURIComponent(product.id)}/`
+  const brandPool = product.brand === 'oikos' ? oikosProductsDb : brandProducts
+  const productCopy = buildProductCopy(product, brandPool)
+  const similarProducts = getSimilarProducts(product, brandPool)
 
   // Ukrainian → Russian category/effect translations for search coverage
   const CATEGORY_RU = {
@@ -598,6 +587,54 @@ export default function ProductDetailsPage() {
             </div>
           </div>
         </div>
+
+        {(productCopy.paragraphs.length > 0 || productCopy.links.length > 0) && (
+          <div className="product-about">
+            <h2>Про товар</h2>
+            {productCopy.paragraphs.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+            {productCopy.links.length > 0 && (
+              <p className="product-about-links">
+                Дивіться також:{' '}
+                {productCopy.links.map((link, i) => (
+                  <span key={link.to}>
+                    {i > 0 && ', '}
+                    <Link to={link.to}>{link.label}</Link>
+                  </span>
+                ))}
+              </p>
+            )}
+          </div>
+        )}
+
+        {similarProducts.length > 0 && (
+          <div className="product-similar">
+            <h2>Схожі товари</h2>
+            <ul className="product-similar-grid">
+              {similarProducts.map((item) => (
+                <li key={item.id}>
+                  <Link to={`/products/${encodeURIComponent(item.id)}/`} className="product-similar-card">
+                    <span className="product-similar-image">
+                      <img
+                        src={thumbSrc(item.image)}
+                        alt={item.title}
+                        loading="lazy"
+                        decoding="async"
+                        onError={(e) => {
+                          if (e.currentTarget.src !== new URL(item.image, window.location.href).href) {
+                            e.currentTarget.src = item.image
+                          }
+                        }}
+                      />
+                    </span>
+                    <span className="product-similar-title">{item.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       {enlargedImage && (

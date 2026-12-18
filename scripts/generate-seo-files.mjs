@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { CATEGORY_PAGES, categoryPagePath } from '../src/data/catalogCategories.js'
 
 const ROOT = process.cwd()
 const DIST_DIR = path.join(ROOT, 'dist')
@@ -29,6 +30,11 @@ const STATIC_ROUTES = [
   { path: '/kupyty-elite-decor-kyiv/', priority: '0.9', changefreq: 'monthly' },
   { path: '/kupyty-farbu-dlya-stin-kyiv/', priority: '0.9', changefreq: 'monthly' },
   { path: '/oplata-i-dostavka/', priority: '0.7', changefreq: 'monthly' },
+  { path: '/katalog-tovariv/', priority: '0.6', changefreq: 'weekly' },
+  { path: '/venetsianska-shtukaturka-kyiv/', priority: '0.9', changefreq: 'monthly' },
+  { path: '/mikrotsement-kyiv/', priority: '0.9', changefreq: 'monthly' },
+  { path: '/fasadni-farby-kyiv/', priority: '0.9', changefreq: 'monthly' },
+  ...CATEGORY_PAGES.map((page) => ({ path: categoryPagePath(page), priority: '0.8', changefreq: 'weekly' })),
 ]
 
 function escapeXml(value) {

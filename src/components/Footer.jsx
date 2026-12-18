@@ -42,11 +42,12 @@ export default function Footer() {
         <ul>
           <li><a href="/#about" className="footer-link" onClick={handleAboutClick}>Про нас</a></li>
           <li><Link to="/products/" className="footer-link">Каталог</Link></li>
+          <li><Link to="/katalog-tovariv/" className="footer-link">Усі товари</Link></li>
           <li><Link to="/gallery/" className="footer-link">Галерея</Link></li>
           <li><Link to="/contact/" className="footer-link">Контакти</Link></li>
           <li><Link to="/oplata-i-dostavka/" className="footer-link">Оплата і доставка</Link></li>
           <li><Link to="/return-policy/" className="footer-link">Повернення замовлення</Link></li>
-          <li><Link to="/privacy-policy" className="footer-link">Конфіденційність</Link></li>
+          <li><Link to="/privacy-policy/" className="footer-link">Конфіденційність</Link></li>
         </ul>
       </div>
 
@@ -56,9 +57,11 @@ export default function Footer() {
           <li><Link to="/kupyty-farbu-oikos-kyiv/" className="footer-link">Купити фарбу Київ</Link></li>
           <li><Link to="/kupyty-farbu-dlya-stin-kyiv/" className="footer-link">Фарба для стін Київ</Link></li>
           <li><Link to="/products/" className="footer-link">Каталог OIKOS</Link></li>
-          <li><Link to="/products/?category=Декоративні фарби" className="footer-link">Декоративні фарби</Link></li>
-          <li><Link to="/products/?category=Фасадні фарби" className="footer-link">Фасадні фарби</Link></li>
-          <li><Link to="/products/?category=Ґрунтівки" className="footer-link">Ґрунтівки</Link></li>
+          <li><Link to="/products/oikos/dekoratyvni-farby/" className="footer-link">Декоративні фарби</Link></li>
+          <li><Link to="/venetsianska-shtukaturka-kyiv/" className="footer-link">Венеціанська штукатурка</Link></li>
+          <li><Link to="/mikrotsement-kyiv/" className="footer-link">Мікроцемент</Link></li>
+          <li><Link to="/fasadni-farby-kyiv/" className="footer-link">Фасадні фарби</Link></li>
+          <li><Link to="/products/?type=primer" className="footer-link">Ґрунтівки</Link></li>
           <li><Link to="/nanesennya-farby-kyiv/" className="footer-link">Нанесення фарби Київ</Link></li>
         </ul>
       </div>
@@ -68,9 +71,9 @@ export default function Footer() {
         <ul>
           <li><Link to="/kupyty-lipnynu-kyiv/" className="footer-link">Купити ліпнину Київ</Link></li>
           <li><Link to="/products/orac-decor/" className="footer-link">Каталог ORAC DECOR</Link></li>
-          <li><Link to="/products/orac-decor/?category=Карнизи" className="footer-link">Карнизи</Link></li>
-          <li><Link to="/products/orac-decor/?category=Молдинги" className="footer-link">Молдинги</Link></li>
-          <li><Link to="/products/orac-decor/?category=Панелі" className="footer-link">Стінові панелі</Link></li>
+          <li><Link to="/products/orac-decor/karnyzy/" className="footer-link">Карнизи</Link></li>
+          <li><Link to="/products/orac-decor/moldynhy/" className="footer-link">Молдинги</Link></li>
+          <li><Link to="/products/orac-decor/dekoratyvni-elementy/" className="footer-link">3D-панелі та декор</Link></li>
           <li><Link to="/contact/" className="footer-link">Консультація</Link></li>
         </ul>
       </div>
@@ -80,8 +83,8 @@ export default function Footer() {
         <ul>
           <li><Link to="/kupyty-elite-decor-kyiv/" className="footer-link">Купити ELITE DECOR Київ</Link></li>
           <li><Link to="/products/elite-decor/" className="footer-link">Каталог ELITE DECOR</Link></li>
-          <li><Link to="/products/elite-decor/?q=Gaudi%20Decor" className="footer-link">Купити Gaudi Decor</Link></li>
-          <li><Link to="/products/elite-decor/?q=Grand%20Decor" className="footer-link">Купити Grand Decor</Link></li>
+          <li><Link to="/products/elite-decor/gaudi-decor/" className="footer-link">Купити Gaudi Decor</Link></li>
+          <li><Link to="/products/elite-decor/grand-decor/" className="footer-link">Купити Grand Decor</Link></li>
           <li><Link to="/contact/" className="footer-link">Консультація</Link></li>
         </ul>
       </div>
