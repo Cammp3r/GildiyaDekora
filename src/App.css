@@ -15,9 +15,53 @@
   --accent2: #7a5c8a;
   --soft: #d4c9b8;
   --muted: #696157;
-  --serif: 'Cormorant Garamond', serif;
-  --body: 'Nunito', sans-serif;
-  --mono: 'Nunito', sans-serif;
+  --serif: 'Cormorant Garamond', 'Cormorant Fallback', serif;
+  --body: 'Nunito', 'Nunito Fallback', sans-serif;
+  --mono: 'Nunito', 'Nunito Fallback', sans-serif;
+}
+
+/* Fallback faces sized like the web fonts (widths measured on Ukrainian
+   text), so text keeps roughly the same line breaks while Google Fonts are
+   still loading — otherwise the hero heading jumped when the font arrived
+   (layout shift / CLS on the home page). */
+@font-face {
+  font-family: 'Cormorant Fallback';
+  src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Times');
+  font-weight: 300 500;
+  font-style: normal;
+  size-adjust: 95%;
+}
+
+@font-face {
+  font-family: 'Cormorant Fallback';
+  src: local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'), local('Times New Roman'), local('Times');
+  font-weight: 600 700;
+  font-style: normal;
+  size-adjust: 90%;
+}
+
+@font-face {
+  font-family: 'Cormorant Fallback';
+  src: local('Times New Roman Italic'), local('TimesNewRomanPS-ItalicMT'), local('Times New Roman'), local('Times');
+  font-weight: 300 700;
+  font-style: italic;
+  size-adjust: 89%;
+}
+
+@font-face {
+  font-family: 'Nunito Fallback';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 300 500;
+  font-style: normal;
+  size-adjust: 101%;
+}
+
+@font-face {
+  font-family: 'Nunito Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Arial');
+  font-weight: 600 800;
+  font-style: normal;
+  size-adjust: 97%;
 }
 
 html {
