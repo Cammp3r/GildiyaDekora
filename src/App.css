@@ -1395,6 +1395,12 @@ section {
   justify-content: center;
   margin-bottom: 1rem;
 }
+/* Keeps a phrase (e.g. the company name) on one line: it either fits next to
+   the preceding words or moves to the next line as a whole. */
+.nowrap {
+  white-space: nowrap;
+}
+
 
 .filter-toggle-btn {
   display: inline-flex;

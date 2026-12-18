@@ -168,7 +168,7 @@ export default function HomePage() {
         <div className="container">
           <div className="about-content">
             <div className="about-text">
-              <h2>О компанії "Гільдія Декора"</h2>
+              <h2>О компанії <span className="nowrap">"Гільдія Декора"</span></h2>
               <p>
                 Ми є офіційним дилером італійської компанії <strong>OIKOS</strong> в Україні.
                 Протягом років ми забезпечуємо продаж та нанесення
