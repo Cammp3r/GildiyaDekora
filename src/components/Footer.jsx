@@ -98,7 +98,7 @@ export default function Footer() {
         <h2>Контакти</h2>
         <ul>
           <li><a href="tel:+380675039352" className="footer-link">+38 (067) 503-93-52</a></li>
-          <li><a href="https://maps.app.goo.gl/dRX4TLoQzrdfMqeS9" target="_blank" rel="noreferrer" className="footer-link">м. Київ, вул. Сергія Гусовського 12/7</a></li>
+          <li><a href="https://share.google/6uTmN2kPF7SfzVvX6" target="_blank" rel="noreferrer" className="footer-link">м. Київ, вул. Сергія Гусовського 12/7</a></li>
           <li><a href="mailto:gildiya@meta.ua" className="footer-link">gildiya@meta.ua</a></li>
         </ul>
       </div>

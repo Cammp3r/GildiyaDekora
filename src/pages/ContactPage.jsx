@@ -212,7 +212,7 @@ export default function ContactPage() {
             <div className="contact-info">
               <div className="contact-item">
                 <h2>Адреса</h2>
-                <p><a href="https://maps.app.goo.gl/dRX4TLoQzrdfMqeS9">м. Київ, вул. Сергія Гусовського 12/7, оф.10 </a></p>
+                <p><a href="https://share.google/6uTmN2kPF7SfzVvX6" target="_blank" rel="noreferrer noopener">м. Київ, вул. Сергія Гусовського 12/7, оф.10 </a></p>
               </div>
               <div className="contact-item">
                 <h2>Email</h2>
