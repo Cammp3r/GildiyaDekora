@@ -204,10 +204,7 @@ export default function ContactPage() {
       {/* Contact Section */}
       <section className="contact">
         <div className="container">
-          <h1 className="section-title">Зв'яжіться з <em>нами</em></h1>
-          <div className="contact-order-banner">
-            Щоб замовити консультацію, заповніть форму або зв'яжіться з нами
-          </div>
+          <h1 className="section-title">Зв'яжіться з нами</h1>
           <div className="contact-content">
             <div className="contact-info">
               <div className="contact-item">

@@ -83,7 +83,7 @@ try {
   await page.keyboard.press('Enter')
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main-content')
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
-  assert.equal(await page.$eval('.marquee-inner', (el) => getComputedStyle(el).animationName), 'none')
+  assert.equal(await page.$eval('.home-hero-text', (el) => getComputedStyle(el).animationName), 'none')
   await page.click('.mobile-toggle')
   assert.equal(await page.$eval('.mobile-toggle', (el) => el.getAttribute('aria-expanded')), 'true')
   await page.click('.dropdown-toggle')

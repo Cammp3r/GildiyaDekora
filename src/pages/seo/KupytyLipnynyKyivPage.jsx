@@ -42,7 +42,7 @@ export default function KupytyLipnynyKyivPage() {
       badge="Офіційний дилер ORAC DECOR в Україні"
       intro="Гільдія Декора — офіційний дилер ORAC DECOR в Україні. Пропонуємо повний асортимент поліуретанової ліпнини бельгійського виробника: карнизи, молдинги, стінові панелі, розетки, пілястри та декоративні елементи. Доставка по Києву та Україні, професійна консультація."
       productLink="/products/orac-decor/"
-      productLinkText="Переглянути каталог ORAC DECOR →"
+      productLinkText="Переглянути каталог ORAC DECOR"
       sections={[
         {
           heading: 'Карнизи та стельові плінтуси',

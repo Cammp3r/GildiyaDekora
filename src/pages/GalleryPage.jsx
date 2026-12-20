@@ -48,7 +48,7 @@ export default function GalleryPage() {
       {/* Gallery Section */}
       <section className="gallery">
         <div className="container">
-          <h1 className="section-title">Галерея <em>наших об'єктів</em></h1>
+          <h1 className="section-title">Галерея наших об'єктів</h1>
           <div className="gallery-grid">
             {visiblePhotos.map((photo, index) => (
               <div className="gallery-item" key={photo}>

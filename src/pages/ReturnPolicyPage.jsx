@@ -14,7 +14,7 @@ export default function ReturnPolicyPage() {
       />
       <section className="contact">
         <div className="container">
-          <h1 className="section-title">Повернення <em>замовлення</em></h1>
+          <h1 className="section-title">Повернення замовлення</h1>
 
           <div className="privacy-content">
             <p className="privacy-updated">Дата оновлення: 15 липня 2026 р.</p>

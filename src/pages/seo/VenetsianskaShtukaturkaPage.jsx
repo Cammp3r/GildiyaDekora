@@ -36,7 +36,7 @@ export default function VenetsianskaShtukaturkaPage() {
       badge="Офіційний дилер і сертифікований аплікатор OIKOS"
       intro="Венеціанська штукатурка створює на стіні ефект полірованого мармуру або натурального каменю. У Гільдії Декора — італійські штукатурки OIKOS на основі натурального вапна, захисні покриття до них і нанесення нашими майстрами."
       productLink="/products/"
-      productLinkText="Перейти в каталог OIKOS →"
+      productLinkText="Перейти в каталог OIKOS"
       sections={[
         {
           heading: 'Marmorino Naturale та Stucco Romano',
