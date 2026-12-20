@@ -42,7 +42,7 @@ export default function KupytyEliteDecorKyivPage() {
       badge="Ліпнина ELITE DECOR"
       intro="Гільдія Декора пропонує ліпнину ELITE DECOR з колекцій Gaudi Decor і Grand Decor у Києві. Карнизи, молдинги, плінтуси, розетки, куполи та 3D-панелі з поліуретану — з актуальними цінами та фото кожного профілю."
       productLink="/products/elite-decor/"
-      productLinkText="Переглянути каталог ELITE DECOR →"
+      productLinkText="Переглянути каталог ELITE DECOR"
       sections={[
         {
           heading: 'Gaudi Decor — карнизи та молдинги з орнаментом',

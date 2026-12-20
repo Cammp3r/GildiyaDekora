@@ -36,7 +36,7 @@ export default function FasadniFarbyPage() {
       badge="Офіційний дилер OIKOS в Україні"
       intro="Фасад щодня зазнає дощу, морозу й сонця, тому фарбу для нього обирають під конкретну поверхню. У Гільдії Декора — фасадні фарби та системи OIKOS: від базових акрилових до силоксанових, еластичних і вапняних покриттів."
       productLink="/products/"
-      productLinkText="Перейти в каталог OIKOS →"
+      productLinkText="Перейти в каталог OIKOS"
       sections={[
         {
           heading: 'Акрилові та кварцові фарби',

@@ -12,7 +12,7 @@ export function SeoLandingPage({
   intro,
   sections = [],
   productLink = '/products/',
-  productLinkText = 'Переглянути каталог →',
+  productLinkText = 'Переглянути каталог',
   faqs = [],
   addressBlock = false,
   jsonLd,

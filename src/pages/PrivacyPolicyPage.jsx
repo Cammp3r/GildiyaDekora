@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
       />
       <section className="contact">
         <div className="container">
-          <h1 className="section-title">Політика <em>конфіденційності</em></h1>
+          <h1 className="section-title">Політика конфіденційності</h1>
 
           <div className="privacy-content">
             <p className="privacy-updated">Дата оновлення: 1 липня 2026 р.</p>
