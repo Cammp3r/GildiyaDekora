@@ -152,7 +152,7 @@ export default function ProductDetailsPage() {
 
   // Meta description — Ukrainian, ~155 chars
   const metaDescParts = [
-    `Купити ${product.title} (${brandName}) у Києві.`,
+    `Купити ${product.fullTitle} у Києві.`,
     product.category ? `${product.category}.` : '',
     product.effect ? `Ефект: ${product.effect}.` : '',
     `Ціна ${priceStr}. Офіційний дилер. Гільдія Декора.`,
@@ -219,7 +219,7 @@ export default function ProductDetailsPage() {
 
   // JSON-LD description — bilingual, longer
   const jsonLdDescription = [
-    `Купити ${product.title} (${brandName}) у Києві та по Україні.`,
+    `Купити ${product.fullTitle} у Києві та по Україні.`,
     product.description || '',
     product.category ? `Категорія: ${product.category}.` : '',
     product.effect ? `Ефект: ${product.effect}.` : '',
@@ -234,7 +234,8 @@ export default function ProductDetailsPage() {
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: product.title,
+    name: product.fullTitle,
+    ...(product.mpn ? { mpn: product.mpn } : {}),
     description: jsonLdDescription,
     image: absoluteUrl(activePhoto || product.image),
     brand: {
@@ -265,15 +266,7 @@ export default function ProductDetailsPage() {
   return (
     <section className="product-details">
       <Seo
-        title={
-          product.brand === 'orac-decor'
-            ? /orac\s*decor/i.test(product.title)
-              ? `${product.title} — купити в Києві`
-              : `${product.title} ORAC DECOR — купити в Києві`
-            : product.brand === 'elite-decor'
-              ? `Купити ${product.title} ELITE DECOR у Києві`
-              : `Купити ${product.title} OIKOS`
-        }
+        title={`${product.fullTitle} — купити в Києві`}
         description={productDescription}
         keywords={seoKeywords}
         image={activePhoto || product.image}
@@ -291,7 +284,7 @@ export default function ProductDetailsPage() {
           </Link>
         </div>
 
-        <h1 className="section-title">{product.title}</h1>
+        <h1 className="section-title">{product.fullTitle}</h1>
 
         <div
           className={`product-details-grid ${
@@ -304,7 +297,7 @@ export default function ProductDetailsPage() {
                 product.brand !== 'oikos' ? 'orac-image' : 'oikos-image'
               }`}
               src={heroSrc(activePhoto || product.image)}
-              alt={product.title}
+              alt={product.fullTitle}
               loading="eager"
               decoding="async"
               fetchPriority="high"
@@ -331,7 +324,7 @@ export default function ProductDetailsPage() {
                   >
                     <img
                       src={thumbSrc(src)}
-                      alt={product.title}
+                      alt={product.fullTitle}
                       loading="lazy"
                       decoding="async"
                       onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = src }}
@@ -350,12 +343,12 @@ export default function ProductDetailsPage() {
                       type="button"
                       className="product-details-thumb"
                       key={src}
-                      onClick={() => setEnlargedImage({ src, alt: `Схема та розміри ${product.title}` })}
-                      aria-label={`Збільшити схему та розміри ${product.title}`}
+                      onClick={() => setEnlargedImage({ src, alt: `Схема та розміри ${product.fullTitle}` })}
+                      aria-label={`Збільшити схему та розміри ${product.fullTitle}`}
                     >
                       <img
                         src={src}
-                        alt={`Схема та розміри ${product.title}`}
+                        alt={`Схема та розміри ${product.fullTitle}`}
                         loading="lazy"
                         decoding="async"
                         onError={(e) => {
