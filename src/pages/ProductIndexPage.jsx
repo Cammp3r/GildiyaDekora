@@ -42,7 +42,7 @@ function BrandSection({ id, brand, title, catalogPath, products }) {
             <ul>
               {items.map((product) => (
                 <li key={product.id}>
-                  <Link to={`/products/${encodeURIComponent(product.id)}/`}>{product.title}</Link>
+                  <Link to={`/products/${encodeURIComponent(product.id)}/`}>{product.fullTitle}</Link>
                 </li>
               ))}
             </ul>

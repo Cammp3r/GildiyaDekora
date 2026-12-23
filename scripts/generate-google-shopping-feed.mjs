@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { getBuildEurRate } from './lib/exchange-rate.mjs'
 import { loadUniqueProducts } from './lib/products.mjs'
 
 const ROOT = process.cwd()
@@ -40,6 +41,11 @@ function feedItem(product) {
     '      <g:availability>in_stock</g:availability>',
     `      <g:price>${escapeXml(formatPrice(product.price))}</g:price>`,
     `      <g:brand>${escapeXml(product.brand)}</g:brand>`,
+    ...(product.mpn ? [`      <g:mpn>${escapeXml(product.mpn)}</g:mpn>`] : []),
+    ...(product.material ? [`      <g:material>${escapeXml(product.material)}</g:material>`] : []),
+    ...['length', 'width', 'height']
+      .filter((side) => product.dimensions?.[side])
+      .map((side) => `      <g:product_${side}>${escapeXml(product.dimensions[side])}</g:product_${side}>`),
     `      <g:product_type>${escapeXml(product.productType)}</g:product_type>`,
     ...(product.googleProductCategory
       ? [`      <g:google_product_category>${escapeXml(product.googleProductCategory)}</g:google_product_category>`]
@@ -65,5 +71,18 @@ const feed = [
 
 await mkdir(DIST_DIR, { recursive: true })
 await writeFile(FEED_PATH, feed, 'utf8')
+
+// Inputs for netlify/functions/live-feeds.mjs, which serves /google-shopping.xml
+// with OIKOS prices recomputed at today's EUR rate, as the site shows them.
+const eurPrices = Object.fromEntries(
+  uniqueProducts.filter((product) => product.eurPrice).map((product) => [product.id, product.eurPrice]),
+)
+await mkdir(path.join(DIST_DIR, 'feeds'), { recursive: true })
+await writeFile(path.join(DIST_DIR, 'feeds', 'google-shopping.xml'), feed, 'utf8')
+await writeFile(
+  path.join(DIST_DIR, 'feeds', 'eur-prices.json'),
+  JSON.stringify({ buildRate: await getBuildEurRate(), prices: eurPrices }),
+  'utf8',
+)
 
 console.log(`Generated google-shopping.xml with ${uniqueProducts.length} products for ${SITE_URL}`)

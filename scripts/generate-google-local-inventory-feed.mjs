@@ -60,6 +60,9 @@ const feed = [
 
 await mkdir(DIST_DIR, { recursive: true })
 await writeFile(FEED_PATH, feed, 'utf8')
+// Base copy for netlify/functions/live-feeds.mjs (live EUR rate).
+await mkdir(path.join(DIST_DIR, 'feeds'), { recursive: true })
+await writeFile(path.join(DIST_DIR, 'feeds', 'google-local-inventory.xml'), feed, 'utf8')
 
 if (STORE_CODE === 'REPLACE_WITH_STORE_CODE') {
   console.warn(

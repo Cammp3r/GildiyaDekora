@@ -1,5 +1,6 @@
 import dtb from '../../dtb.json'
 import fallbackImage from '../logos/logo.png'
+import { buildMpn, buildProductTitle, normalizeOracTitle } from './productTitle.js'
 
 export const PRIVATBANK_EUR_TO_UAH = 51.95
 
@@ -29,11 +30,13 @@ function normalizeVolume(volume) {
     .replace(/^([A-Za-z]+)(?=\d)/i, '$1 ')
     .trim()
 
-  const match = compact.match(/^([A-Za-z]+)\s*([0-9]+(?:[,.][0-9]+)?)$/)
-  if (!match) return value
+  // "LT. 1" / "KG.20" (unit first) or "0,5 KG" / "14L" (amount first).
+  const unitFirst = compact.match(/^([A-Za-z]+)\s*([0-9]+(?:[,.][0-9]+)?)$/)
+  const amountFirst = compact.match(/^([0-9]+(?:[,.][0-9]+)?)\s*([A-Za-z]+)$/)
+  if (!unitFirst && !amountFirst) return value
 
-  const unit = match[1].toUpperCase()
-  const amount = match[2].replace('.', ',')
+  const unit = (unitFirst ? unitFirst[1] : amountFirst[2]).toUpperCase()
+  const amount = (unitFirst ? unitFirst[2] : amountFirst[1]).replace('.', ',')
   const units = {
     KG: 'кг',
     GR: 'г',
@@ -216,8 +219,17 @@ function mapProduct(product, { brand = 'oikos', category, subcategory, sectionId
 
   const title =
     brand === 'orac-decor'
-      ? (product.name_uk ?? product.name ?? '')
+      ? normalizeOracTitle(product.name_uk ?? product.name ?? '')
       : (product.name ?? '')
+  // Bare names ("P 889", "Ottocento") stay as the short card label; the
+  // product page, <title> and JSON-LD use the descriptive one, same as the feed.
+  const fullTitle = buildProductTitle({
+    brand,
+    name: title,
+    kind: product.type,
+    category,
+    characteristics: product.characteristics,
+  })
   const description =
     brand === 'orac-decor'
       ? (product.description_uk ?? product.desc ?? product.description ?? '')
@@ -226,6 +238,8 @@ function mapProduct(product, { brand = 'oikos', category, subcategory, sectionId
   return {
     id: String(product.id ?? product.url ?? product.name),
     title,
+    fullTitle,
+    mpn: buildMpn({ brand, name: title, article: product.article }),
     article: product.article ?? '',
     kind: product.type ?? '',
     brand,
